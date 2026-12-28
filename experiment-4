@@ -1,0 +1,144 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/vasikaran2008/ML-experiments-/blob/main/experiment-4\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import numpy as np\n",
+        "from sklearn.datasets import load_iris\n",
+        "from sklearn.model_selection import train_test_split\n",
+        "from sklearn.preprocessing import StandardScaler, OneHotEncoder\n",
+        "from sklearn.metrics import accuracy_score, classification_report\n",
+        "\n",
+        "# Load and prepare Iris dataset\n",
+        "iris = load_iris()\n",
+        "X = iris.data\n",
+        "y = iris.target\n",
+        "X_train, X_test, y_train, y_test = train_test_split(\n",
+        "    X, y, test_size=0.2, random_state=42, stratify=y\n",
+        ")\n",
+        "\n",
+        "scaler = StandardScaler()\n",
+        "X_train = scaler.fit_transform(X_train)\n",
+        "X_test = scaler.transform(X_test)\n",
+        "\n",
+        "Y_train = np.eye(3)[y_train]\n",
+        "Y_test = np.eye(3)[y_test]\n",
+        "\n",
+        "# Neural network: 4 input nodes, 8 hidden nodes, 3 output nodes\n",
+        "np.random.seed(7)\n",
+        "input_size, hidden_size, output_size = 4, 8, 3\n",
+        "W1 = np.random.randn(input_size, hidden_size) * 0.1\n",
+        "b1 = np.zeros((1, hidden_size))\n",
+        "W2 = np.random.randn(hidden_size, output_size) * 0.1\n",
+        "b2 = np.zeros((1, output_size))\n",
+        "\n",
+        "def sigmoid(z):\n",
+        "    return 1 / (1 + np.exp(-np.clip(z, -500, 500)))\n",
+        "\n",
+        "def softmax(z):\n",
+        "    z = z - np.max(z, axis=1, keepdims=True)\n",
+        "    exp_z = np.exp(z)\n",
+        "    return exp_z / np.sum(exp_z, axis=1, keepdims=True)\n",
+        "\n",
+        "learning_rate = 0.05\n",
+        "epochs = 3000\n",
+        "n = X_train.shape[0]\n",
+        "\n",
+        "for epoch in range(epochs):\n",
+        "    # Forward propagation\n",
+        "    z1 = X_train @ W1 + b1\n",
+        "    a1 = sigmoid(z1)\n",
+        "    z2 = a1 @ W2 + b2\n",
+        "    a2 = softmax(z2)\n",
+        "\n",
+        "    # Backpropagation\n",
+        "    dz2 = (a2 - Y_train) / n\n",
+        "    dW2 = a1.T @ dz2\n",
+        "    db2 = np.sum(dz2, axis=0, keepdims=True)\n",
+        "\n",
+        "    da1 = dz2 @ W2.T\n",
+        "    dz1 = da1 * a1 * (1 - a1)\n",
+        "    dW1 = X_train.T @ dz1\n",
+        "    db1 = np.sum(dz1, axis=0, keepdims=True)\n",
+        "\n",
+        "    # Update weights and biases\n",
+        "    W2 -= learning_rate * dW2\n",
+        "    b2 -= learning_rate * db2\n",
+        "    W1 -= learning_rate * dW1\n",
+        "    b1 -= learning_rate * db1\n",
+        "\n",
+        "    if (epoch + 1) % 500 == 0:\n",
+        "        loss = -np.mean(np.sum(Y_train * np.log(a2 + 1e-9), axis=1))\n",
+        "        print(f'Epoch {epoch+1}, loss = {loss:.4f}')\n",
+        "\n",
+        "# Test the trained network\n",
+        "test_hidden = sigmoid(X_test @ W1 + b1)\n",
+        "test_output = softmax(test_hidden @ W2 + b2)\n",
+        "y_pred = np.argmax(test_output, axis=1)\n",
+        "\n",
+        "print('\\nTest accuracy:', round(accuracy_score(y_test, y_pred) * 100, 2), '%')\n",
+        "print('\\nClassification report:')\n",
+        "print(classification_report(y_test, y_pred, target_names=iris.target_names))"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "uRmvJoy181_3",
+        "outputId": "7caf54a0-df88-472f-b20f-2d0166cd3b86"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Epoch 500, loss = 0.4166\n",
+            "Epoch 1000, loss = 0.2657\n",
+            "Epoch 1500, loss = 0.1888\n",
+            "Epoch 2000, loss = 0.1431\n",
+            "Epoch 2500, loss = 0.1163\n",
+            "Epoch 3000, loss = 0.0997\n",
+            "\n",
+            "Test accuracy: 96.67 %\n",
+            "\n",
+            "Classification report:\n",
+            "              precision    recall  f1-score   support\n",
+            "\n",
+            "      setosa       1.00      1.00      1.00        10\n",
+            "  versicolor       1.00      0.90      0.95        10\n",
+            "   virginica       0.91      1.00      0.95        10\n",
+            "\n",
+            "    accuracy                           0.97        30\n",
+            "   macro avg       0.97      0.97      0.97        30\n",
+            "weighted avg       0.97      0.97      0.97        30\n",
+            "\n"
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "colab": {
+      "name": "Welcome to Colab",
+      "provenance": [],
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "display_name": "Python 3",
+      "name": "python3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 0
+}
